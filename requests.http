@@ -1,0 +1,72 @@
+### Box Delivery Service — sample requests
+### IntelliJ HTTP Client / VS Code REST Client
+
+@host = http://localhost:8080/api/v1
+
+### Boxes available for loading (idle or loading, >=25% battery, room left)
+GET {{host}}/boxes/available
+
+### The whole preloaded fleet
+GET {{host}}/boxes
+
+### Create a box
+POST {{host}}/boxes
+Content-Type: application/json
+
+{
+  "txref": "BOX-0011",
+  "weightLimit": 450,
+  "batteryCapacity": 85
+}
+
+### Load it with items
+POST {{host}}/boxes/BOX-0011/items
+Content-Type: application/json
+
+{
+  "items": [
+    { "name": "Camera_Module", "weight": 200, "code": "CAM_010" },
+    { "name": "Spare-Cable", "weight": 50, "code": "CBL_02" }
+  ]
+}
+
+### Check loaded items
+GET {{host}}/boxes/BOX-0011/items
+
+### Check battery level
+GET {{host}}/boxes/BOX-0011/battery
+
+### Send it out
+PATCH {{host}}/boxes/BOX-0011/state
+Content-Type: application/json
+
+{ "state": "DELIVERING" }
+
+### ---- rule checks ----
+
+### Battery below 25% -> 409 (BOX-0007 is seeded at 10%)
+POST {{host}}/boxes/BOX-0007/items
+Content-Type: application/json
+
+{ "items": [ { "name": "Anything", "weight": 10, "code": "ANY_1" } ] }
+
+### Over the weight limit -> 409 (BOX-0003 has 300g limit, 170g loaded)
+POST {{host}}/boxes/BOX-0003/items
+Content-Type: application/json
+
+{ "items": [ { "name": "Too_Heavy", "weight": 200, "code": "HEAVY_1" } ] }
+
+### Illegal item name and code -> 400 with fieldErrors
+POST {{host}}/boxes/BOX-0001/items
+Content-Type: application/json
+
+{ "items": [ { "name": "bad name!", "weight": 10, "code": "lowercase" } ] }
+
+### Weight limit above 500g -> 400
+POST {{host}}/boxes
+Content-Type: application/json
+
+{ "txref": "BOX-TOO-BIG", "weightLimit": 900, "batteryCapacity": 90 }
+
+### Unknown box -> 404
+GET {{host}}/boxes/DOES-NOT-EXIST/battery
